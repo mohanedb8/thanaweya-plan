@@ -2,35 +2,66 @@ name: Android APK
 
 on:
   workflow_dispatch:
-    push:
-        branches: [main]
-            paths:
-                  - '.github/workflows/android.yml'
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/android.yml'
 
-                  permissions:
-                    contents: write
+permissions:
+  contents: write
 
-                    jobs:
-                      apk:
-                          runs-on: ubuntu-latest
-                              steps:
-                                - uses: actions/checkout@v4
-                                        - uses: actions/setup-node@v4
-                                          with:
-                                            node-version: '20'
-                                                  - uses: actions/setup-java@v4
-                                                            with:
-                                                              distribution: 'temurin'
-                                                                        java-version: '17'
-                                                                              - name: Install Bubblewrap
-                                                                                        run: npm install -g @bubblewrap/cli
-                                                                              - name: Restore the signing key
-                                                                                        run: |
-                                            mkdir -p "$HOME/.bubblewrap"
-                      echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > "$HOME/.bubblewrap/android.keystore"
-                            - name: Prepare the Android SDK for Bubblewrap
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+      - name: Install Bubblewrap
+        run: npm install -g @bubblewrap/cli
+      - name: Restore the signing key
         run: |
-                    echo '{"jdkPath":"'"$JAVA_HOME"'","androidSdkPath":"'"$HOME"'/android-sdk"}' > "$HOME/.bubblewrap/config.json"
-                          - name: Generate the Trusted Web Activity project
-                            run: |
-                              yes | bubblewrap init --manifest https://mohanedb8.github.io
+          mkdir -p "$HOME/.bubblewrap"
+          echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > "$HOME/.bubblewrap/android.keystore"
+      - name: Prepare the Android SDK for Bubblewrap
+        run: |
+          echo '{"jdkPath":"'"$JAVA_HOME"'","androidSdkPath":"'"$HOME"'/android-sdk"}' > "$HOME/.bubblewrap/config.json"
+      - name: Generate the Trusted Web Activity project
+        run: |
+          yes | bubblewrap init --manifest https://mohanedb8.github.io/thanaweya-plan/manifest.webmanifest \
+            --directory twa \
+            --appVersionName "1.0.0" \
+            --appVersionCode 1 \
+            --packageId com.mohanedb8.thanaweyaplan \
+            --name "خطة الثانوية" \
+            --shortName "خطة الثانوية" \
+            --signingKeyPath "$HOME/.bubblewrap/android.keystore" \
+            --signingKeyAlias "${{ secrets.KEY_ALIAS }}" \
+            --keyPassword "${{ secrets.KEY_PASSWORD }}" \
+            --password "${{ secrets.KEYSTORE_PASSWORD }}" \
+            --skipPwaValidation || true
+      - name: Build and sign
+        run: |
+          cd twa
+          yes | bubblewrap build --skipPwaValidation \
+            --signingKeyPath "$HOME/.bubblewrap/android.keystore" \
+            --signingKeyAlias "${{ secrets.KEY_ALIAS }}" \
+            --keyPassword "${{ secrets.KEY_PASSWORD }}" \
+            --password "${{ secrets.KEYSTORE_PASSWORD }}"
+      - name: Publish the APK as a release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: android-v1.0.0
+          name: خطة الثانوية 1.0.0 (Android)
+          body: |
+            حزمة أندرويد موقّعة للتطبيق العام «خطة الثانوية».
+            Package: com.mohanedb8.thanaweyaplan · Version 1.0.0 (1)
+            Source: https://mohanedb8.github.io/thanaweya-plan/
+          files: |
+            twa/app-release-signed.apk
+            twa/app-release-bundle.aab
