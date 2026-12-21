@@ -45,7 +45,7 @@ jobs:
           export ANDROID_HOME="$HOME/android-sdk"
           export ANDROID_SDK_ROOT="$ANDROID_HOME"
           yes | sdkmanager --sdk_root="$ANDROID_HOME" --licenses > /dev/null || true
-          sdkmanager --sdk_root="$ANDROID_HOME" "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+          sdkmanager --sdk_root="$ANDROID_HOME" "platform-tools" "platforms;android-36" "build-tools;36.1.0"
 
       - name: Install Bubblewrap
         run: npm install --no-audit --no-fund --silent -g @bubblewrap/cli@1.28.1
@@ -83,7 +83,7 @@ jobs:
               "alias": "thanaweya"
             },
             "appVersionName": "1.0.0",
-            "appVersionCode": 0,
+            "appVersionCode": 1,
             "shortcuts": [],
             "generatorApp": "bubblewrap-cli",
             "webManifestUrl": "https://mohanedb8.github.io/thanaweya-plan/manifest.webmanifest",
@@ -104,6 +104,29 @@ jobs:
           MANIFEST
           node -e "const m=require('./twa/twa-manifest.json'); console.log('manifest ok', m.packageId, m.appVersionName, m.signingKey.path)"
 
+      - name: Generate the Android project
+        run: |
+          set -euo pipefail
+          cd twa
+          npm install --no-save --no-audit --no-fund --silent @bubblewrap/core@1.28.1
+          cat > generate.js <<'GEN'
+          const fs = require('fs');
+          const crypto = require('crypto');
+          const { TwaManifest, TwaGenerator, ConsoleLog } = require('@bubblewrap/core');
+          (async () => {
+            const manifestPath = './twa-manifest.json';
+            const twaManifest = await TwaManifest.fromFile(manifestPath);
+            await twaManifest.saveToFile(manifestPath);
+            const generator = new TwaGenerator();
+            await generator.createTwaProject('.', twaManifest, new ConsoleLog('gen'), () => {});
+            const sum = crypto.createHash('sha1').update(fs.readFileSync(manifestPath)).digest('hex');
+            fs.writeFileSync('manifest-checksum.txt', sum);
+            console.log('project generated, checksum ' + sum);
+          })().catch((e) => { console.error(e); process.exit(1); });
+          GEN
+          node generate.js
+          ls -l twa-manifest.json manifest-checksum.txt
+
       - name: Build and sign
         env:
           BUBBLEWRAP_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
@@ -111,7 +134,7 @@ jobs:
         run: |
           set -euo pipefail
           cd twa
-          printf 'y\n1.0.0\n' | timeout 1200 bubblewrap build --skipPwaValidation
+          timeout 1200 bubblewrap build --skipPwaValidation < /dev/null
           ls -l app-release-signed.apk app-release-bundle.aab
 
       - name: Publish the APK as a release
