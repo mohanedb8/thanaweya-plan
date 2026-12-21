@@ -83,7 +83,7 @@ jobs:
               "alias": "thanaweya"
             },
             "appVersionName": "1.0.0",
-            "appVersionCode": 1,
+            "appVersionCode": 0,
             "shortcuts": [],
             "generatorApp": "bubblewrap-cli",
             "webManifestUrl": "https://mohanedb8.github.io/thanaweya-plan/manifest.webmanifest",
@@ -111,7 +111,7 @@ jobs:
         run: |
           set -euo pipefail
           cd twa
-          printf 'y\n' | timeout 1200 bubblewrap build --skipPwaValidation
+          printf 'y\n1.0.0\n' | timeout 1200 bubblewrap build --skipPwaValidation
           ls -l app-release-signed.apk app-release-bundle.aab
 
       - name: Publish the APK as a release
