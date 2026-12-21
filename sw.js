@@ -2,7 +2,7 @@
    The whole app is one HTML file plus four icons and a manifest, so the shell is small and
    everything can live in the cache. Navigations go to the network first, so a new build lands
    the next time the app opens with a connection; anything offline falls back to the cache. */
-const VERSION = 'app-202612210748';
+const VERSION = 'app-202612210919';
 const SHELL = [
     './',
     './index.html',
