@@ -125,7 +125,8 @@ jobs:
           })().catch((e) => { console.error(e); process.exit(1); });
           GEN
           node generate.js
-          ls -l twa-manifest.json manifest-checksum.txt
+          printf 'sdk.dir=%s\n' "$HOME/android-sdk" > local.properties
+          ls -l twa-manifest.json manifest-checksum.txt local.properties
 
       - name: Build and sign
         env:
@@ -134,7 +135,18 @@ jobs:
         run: |
           set -euo pipefail
           cd twa
-          timeout 1200 bubblewrap build --skipPwaValidation < /dev/null
+          set +e
+          timeout 1200 bubblewrap build --skipPwaValidation < /dev/null > build.log 2>&1
+          rc=$?
+          set -e
+          if [ "$rc" -ne 0 ]; then
+            echo "=== BUILD FAILED (rc=$rc) ==="
+            grep -A 25 -m1 "What went wrong" build.log || true
+            echo "=== last 40 lines ==="
+            tail -40 build.log
+            exit "$rc"
+          fi
+          tail -20 build.log
           ls -l app-release-signed.apk app-release-bundle.aab
 
       - name: Publish the APK as a release
