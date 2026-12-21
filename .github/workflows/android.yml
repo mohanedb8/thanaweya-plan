@@ -35,7 +35,9 @@ jobs:
           curl -sSLo cmdline.zip https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
           unzip -q cmdline.zip -d "$HOME/android-sdk/cmdline-tools"
           mv "$HOME/android-sdk/cmdline-tools/cmdline-tools" "$HOME/android-sdk/cmdline-tools/latest"
+          ln -sfn "$HOME/android-sdk/cmdline-tools/latest/bin" "$HOME/android-sdk/bin"
           echo "$HOME/android-sdk/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
+          ls "$HOME/android-sdk"
 
       - name: Accept the licences and install what Bubblewrap needs
         run: |
