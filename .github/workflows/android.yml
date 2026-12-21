@@ -22,9 +22,10 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: '17'
-      - uses: android-actions/setup-android@v3
-      - name: Install the Android packages Bubblewrap needs
-        run: sdkmanager --install "platform-tools" "platforms;android-34" "build-tools;34.0.0" > /dev/null
+      - name: Accept the SDK licences and install what Bubblewrap needs
+        run: |
+          yes | sdkmanager --licenses > /dev/null || true
+          sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0" > /dev/null
       - name: Install Bubblewrap
         run: npm install -g @bubblewrap/cli
       - name: Point Bubblewrap at the SDK and restore the signing key
