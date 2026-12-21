@@ -1,0 +1,36 @@
+name: Android APK
+
+on:
+  workflow_dispatch:
+    push:
+        branches: [main]
+            paths:
+                  - '.github/workflows/android.yml'
+
+                  permissions:
+                    contents: write
+
+                    jobs:
+                      apk:
+                          runs-on: ubuntu-latest
+                              steps:
+                                - uses: actions/checkout@v4
+                                        - uses: actions/setup-node@v4
+                                          with:
+                                            node-version: '20'
+                                                  - uses: actions/setup-java@v4
+                                                            with:
+                                                              distribution: 'temurin'
+                                                                        java-version: '17'
+                                                                              - name: Install Bubblewrap
+                                                                                        run: npm install -g @bubblewrap/cli
+                                                                              - name: Restore the signing key
+                                                                                        run: |
+                                            mkdir -p "$HOME/.bubblewrap"
+                      echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > "$HOME/.bubblewrap/android.keystore"
+                            - name: Prepare the Android SDK for Bubblewrap
+        run: |
+                    echo '{"jdkPath":"'"$JAVA_HOME"'","androidSdkPath":"'"$HOME"'/android-sdk"}' > "$HOME/.bubblewrap/config.json"
+                          - name: Generate the Trusted Web Activity project
+                            run: |
+                              yes | bubblewrap init --manifest https://mohanedb8.github.io
