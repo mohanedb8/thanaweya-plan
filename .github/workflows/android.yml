@@ -22,45 +22,35 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - name: Install the Android packages Bubblewrap needs
+        run: sdkmanager --install "platform-tools" "platforms;android-34" "build-tools;34.0.0" > /dev/null
       - name: Install Bubblewrap
         run: npm install -g @bubblewrap/cli
-      - name: Restore the signing key
+      - name: Point Bubblewrap at the SDK and restore the signing key
         run: |
           mkdir -p "$HOME/.bubblewrap"
+          printf '{"jdkPath":"%s","androidSdkPath":"%s"}' "$JAVA_HOME" "$ANDROID_SDK_ROOT" > "$HOME/.bubblewrap/config.json"
           echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > "$HOME/.bubblewrap/android.keystore"
-      - name: Prepare the Android SDK for Bubblewrap
-        run: |
-          echo '{"jdkPath":"'"$JAVA_HOME"'","androidSdkPath":"'"$HOME"'/android-sdk"}' > "$HOME/.bubblewrap/config.json"
       - name: Generate the Trusted Web Activity project
+        env:
+          CI: 'true'
         run: |
-          yes | bubblewrap init --manifest https://mohanedb8.github.io/thanaweya-plan/manifest.webmanifest \
-            --directory twa \
-            --appVersionName "1.0.0" \
-            --appVersionCode 1 \
-            --packageId com.mohanedb8.thanaweyaplan \
-            --name "خطة الثانوية" \
-            --shortName "خطة الثانوية" \
-            --signingKeyPath "$HOME/.bubblewrap/android.keystore" \
-            --signingKeyAlias "${{ secrets.KEY_ALIAS }}" \
-            --keyPassword "${{ secrets.KEY_PASSWORD }}" \
-            --password "${{ secrets.KEYSTORE_PASSWORD }}" \
-            --skipPwaValidation || true
+          printf 'y\ny\ny\ny\ny\ny\ny\ny\n' | bubblewrap init --manifest https://mohanedb8.github.io/thanaweya-plan/manifest.webmanifest --directory twa --appVersionName 1.0.0 --appVersionCode 1 --packageId com.mohanedb8.thanaweyaplan --name "خطة الثانوية" --shortName "خطة الثانوية" --signingKeyPath "$HOME/.bubblewrap/android.keystore" --signingKeyAlias "${{ secrets.KEY_ALIAS }}" --keyPassword "${{ secrets.KEY_PASSWORD }}" --password "${{ secrets.KEYSTORE_PASSWORD }}" --skipPwaValidation
       - name: Build and sign
+        env:
+          CI: 'true'
         run: |
           cd twa
-          yes | bubblewrap build --skipPwaValidation \
-            --signingKeyPath "$HOME/.bubblewrap/android.keystore" \
-            --signingKeyAlias "${{ secrets.KEY_ALIAS }}" \
-            --keyPassword "${{ secrets.KEY_PASSWORD }}" \
-            --password "${{ secrets.KEYSTORE_PASSWORD }}"
+          printf 'y\ny\ny\n' | bubblewrap build --skipPwaValidation
       - name: Publish the APK as a release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: android-v1.0.0
           name: خطة الثانوية 1.0.0 (Android)
           body: |
-            حزمة أندرويد موقّعة للتطبيق العام «خطة الثانوية».
-            Package: com.mohanedb8.thanaweyaplan · Version 1.0.0 (1)
+            حزمة أندرويد موقعة للتطبيق العام خطة الثانوية.
+            Package: com.mohanedb8.thanaweyaplan - Version 1.0.0 (1)
             Source: https://mohanedb8.github.io/thanaweya-plan/
           files: |
             twa/app-release-signed.apk
