@@ -47,13 +47,13 @@ jobs:
         env:
           CI: 'true'
         run: |
-          yes '' | bubblewrap init --manifest https://mohanedb8.github.io/thanaweya-plan/manifest.webmanifest --directory twa --appVersionName 1.0.0 --appVersionCode 1 --packageId com.mohanedb8.thanaweyaplan --name "خطة الثانوية" --shortName "خطة الثانوية" --signingKeyPath "$HOME/.bubblewrap/android.keystore" --signingKeyAlias "${{ secrets.KEY_ALIAS }}" --keyPassword "${{ secrets.KEY_PASSWORD }}" --password "${{ secrets.KEYSTORE_PASSWORD }}" --skipPwaValidation
+          bubblewrap init </dev/null --manifest https://mohanedb8.github.io/thanaweya-plan/manifest.webmanifest --directory twa --appVersionName 1.0.0 --appVersionCode 1 --packageId com.mohanedb8.thanaweyaplan --name "خطة الثانوية" --shortName "خطة الثانوية" --signingKeyPath "$HOME/.bubblewrap/android.keystore" --signingKeyAlias "${{ secrets.KEY_ALIAS }}" --keyPassword "${{ secrets.KEY_PASSWORD }}" --password "${{ secrets.KEYSTORE_PASSWORD }}" --skipPwaValidation
       - name: Build and sign
         env:
           CI: 'true'
         run: |
           cd twa
-          yes '' | bubblewrap build --skipPwaValidation
+          bubblewrap build --skipPwaValidation </dev/null
       - name: Publish the APK as a release
         uses: softprops/action-gh-release@v2
         with:
